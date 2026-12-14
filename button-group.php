@@ -100,9 +100,19 @@ function create_block_button_group_block_init() {
         BUTTONGROUP_BLOCK_VERSION
     );
 
+    /**
+     * Font Awesome 5 under this plugin's own handle.
+     *
+     * It was registered as `fontawesome-frontend-css`, a handle shared with the other
+     * Essential Blocks standalone plugins. `WP_Dependencies::add()` keeps the first
+     * registration, and `button-group` sorts early in `active_plugins`, so this FA5 build
+     * took the handle for the whole site: siblings that ship Font Awesome 6 (Social Share's
+     * default `fa-x-twitter`, Pricing Table's FA6 picker icons) lost every FA6-only glyph.
+     * This block's saved icons are FA5 classes, so it keeps FA5 -- privately.
+     */
     $fontawesome_css = BUTTONGROUP_BLOCK_ADMIN_URL . 'lib/resources/css/font-awesome5.css';
     wp_register_style(
-        'fontawesome-frontend-css',
+        'button-group-fontawesome',
         $fontawesome_css,
         [],
         BUTTONGROUP_BLOCK_VERSION
@@ -130,7 +140,7 @@ function create_block_button_group_block_init() {
         'create-block-buttongroup-block-editor-style',
         $style_css,
         [
-            'fontawesome-frontend-css',
+            'button-group-fontawesome',
             'fontpicker-default-theme',
             'fontpicker-material-theme',
             'essential-blocks-animation',
@@ -144,7 +154,7 @@ function create_block_button_group_block_init() {
     wp_register_style(
         'create-block-buttongroup-block-frontend-style',
         $style_css,
-        ['fontawesome-frontend-css', 'essential-blocks-animation'],
+        ['button-group-fontawesome', 'essential-blocks-animation'],
         BUTTONGROUP_BLOCK_VERSION
     );
 
