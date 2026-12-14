@@ -85,23 +85,48 @@ class Button_Group_Helper
              * is lossy for any x.10+ release ((float) '5.10' === 5.1); fixing it
              * properly requires a coordinated change in the controls submodule.
              */
-            wp_localize_script('buttongroup-block-controls-util', 'EssentialBlocksLocalize', array(
+            /**
+             * `ButtonGroupLocalize`, not `EssentialBlocksLocalize`.
+             *
+             * `wp_localize_script()` emits a plain global `var`. Every Essential Blocks
+             * plugin emitted the same name, so whichever printed last replaced everyone
+             * else's object -- Essential Blocks core's included. The build maps the
+             * controls bundle's free `EssentialBlocksLocalize` / `eb_conditional_localize`
+             * references onto these names (config/localize.js), so dist/modules.js reads
+             * only this object.
+             */
+            wp_localize_script('buttongroup-block-controls-util', 'ButtonGroupLocalize', array(
                 'eb_wp_version' => (float) get_bloginfo('version'),
                 // Lossless version for new code: (float) '6.10' is 6.1.
                 'eb_wp_version_string' => get_bloginfo('version'),
+                // supportPanel builds image paths off this; an own-plugin URL beats `undefined`.
+                'eb_plugins_url' => BUTTONGROUP_BLOCK_ADMIN_URL,
                 'rest_rootURL' => get_rest_url(),
+                // helpers/apiFetch.js fetches this. No admin_nonce: this plugin answers no
+                // Essential Blocks AJAX action, so such a call should fail closed.
+                'ajax_url' => admin_url('admin-ajax.php'),
                 // The icon picker hides Font Awesome unless this is the string "true".
                 // This plugin always loads Font Awesome on the front end and its
                 // default icons are Font Awesome ones, so keep it enabled.
                 'fontAwesome' => 'true',
+                // typography-control-v2 hides the Google font list only on the string "false".
+                'googleFont' => 'true',
+                'is_pro_active' => 'false',
+                // StyleComponent builds `@media (max-width: {n}px)` from this; without it
+                // every tablet/mobile rule rendered as `max-width: undefinedpx` in the editor.
+                'responsiveBreakpoints' => self::get_responsive_breakpoints(),
+                // ebConditionalRegisterBlockType() destructures `all_blocks`, supportPanel
+                // indexes `all_blocks_default`; both must be objects, never undefined.
+                'all_blocks' => (object) array(),
+                'all_blocks_default' => (object) array(),
             ));
 
             if ($pagenow == 'post-new.php' || $pagenow == 'post.php') {
-                wp_localize_script('buttongroup-block-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('buttongroup-block-controls-util', 'ButtonGroupConditionalLocalize', array(
                     'editor_type' => 'edit-post'
                 ));
             } else if ($pagenow == 'site-editor.php' || $pagenow == 'themes.php') {
-                wp_localize_script('buttongroup-block-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('buttongroup-block-controls-util', 'ButtonGroupConditionalLocalize', array(
                     'editor_type' => 'edit-site'
                 ));
             }
@@ -139,6 +164,41 @@ class Button_Group_Helper
                 );
             }
         }
+    }
+
+    /**
+     * Breakpoints the editor preview builds its media queries from.
+     *
+     * Defaults are 1024 / 767, the values the style handler writes into the
+     * generated frontend stylesheet; a site that customised them in Essential
+     * Blocks' settings gets those instead, so editor and frontend agree.
+     *
+     * @return array{tablet:int,mobile:int}
+     */
+    public static function get_responsive_breakpoints()
+    {
+        $defaults = array('tablet' => 1024, 'mobile' => 767);
+
+        $settings = get_option('eb_settings', array());
+        if (!is_array($settings) || empty($settings['responsiveBreakpoints'])) {
+            return $defaults;
+        }
+
+        $breakpoints = $settings['responsiveBreakpoints'];
+        if (is_string($breakpoints)) {
+            $breakpoints = json_decode(html_entity_decode(stripslashes($breakpoints)), true);
+        }
+        if (!is_array($breakpoints)) {
+            return $defaults;
+        }
+
+        foreach (array('tablet', 'mobile') as $device) {
+            if (isset($breakpoints[$device]) && is_numeric($breakpoints[$device]) && (int) $breakpoints[$device] > 0) {
+                $defaults[$device] = (int) $breakpoints[$device];
+            }
+        }
+
+        return $defaults;
     }
 
     /**
