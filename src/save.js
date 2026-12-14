@@ -55,7 +55,7 @@ const Save = ({ attributes }) => {
     // this option existed keep producing the exact same HTML.
     const buttonIcon = (key, show, icon) =>
         show && icon ? (
-            <span className={`eb-button-icon eb-button-${key}-icon`}>
+            <span className={`eb-button-icon eb-button-${key}-icon`} aria-hidden="true">
                 <EBDisplayIcon icon={icon} />
             </span>
         ) : null;

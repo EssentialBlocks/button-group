@@ -43,7 +43,7 @@ export default function Edit(props) {
 
     const buttonIcon = (key, show, icon) =>
         show && icon ? (
-            <span className={`eb-button-icon eb-button-${key}-icon`}>
+            <span className={`eb-button-icon eb-button-${key}-icon`} aria-hidden="true">
                 <EBDisplayIcon icon={icon} />
             </span>
         ) : null;
