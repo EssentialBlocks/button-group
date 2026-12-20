@@ -307,7 +307,9 @@ if ( ! class_exists( 'Button_Group_Font_Loader' ) ) {
                     continue;
                 }
 
-                $families[] = str_replace( ' ', '+', $family ) . ':' . implode( ',', $variants );
+                // The family comes from a block attribute, so encode it: a raw `&`, `#`,
+                // `|`, `:` or `,` would change or cut off the Google Fonts request.
+                $families[] = str_replace( '%20', '+', rawurlencode( $family ) ) . ':' . implode( ',', $variants );
             }
 
             if ( empty( $families ) ) {
