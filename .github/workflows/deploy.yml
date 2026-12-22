@@ -81,13 +81,12 @@ jobs:
       # package-lock.json, so CI resolves the same tree every run. It requires
       # the lockfile to be present and in sync with package.json.
       #
-      # NOTE: this builds the root project only, which emits dist/index.js.
-      # dist/modules.js, dist/frontend.js and dist/modules.css come from the
-      # `controls` submodule and are shipped as committed artifacts — they are
-      # deliberately NOT rebuilt here. See README.md for the two-build layout.
+      # NOTE: `npm run build` also builds the `controls` submodule bundle, which has
+      # its own package.json and lockfile, so its dependencies are installed here too.
       - name: Running NPM Install & Build
         run: |
           npm ci
+          npm ci --prefix controls
           npm run build
 
       - name: WordPress Plugin Deploy
