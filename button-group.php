@@ -2,10 +2,11 @@
 
 /**
  * Plugin Name:     Button Group
+ * Plugin URI:      https://essential-blocks.com/
  * Description:     Create Two Buttons To Be Stacked Together
  * Version:         1.3.5
  * Author:          WPDeveloper
- * Author URI:      https://wpdeveloper.net
+ * Author URI:      https://wpdeveloper.com/
  * License:         GPL-3.0-or-later
  * License URI:     https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain:     button-group
