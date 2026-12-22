@@ -3,6 +3,7 @@
  */
 import { __ } from "@wordpress/i18n";
 import { InspectorControls } from "@wordpress/block-editor";
+import { useState } from "@wordpress/element";
 import {
     PanelBody,
     SelectControl,
@@ -21,7 +22,7 @@ import {
 import objAttributes from "./attributes";
 
 import {
-    //  BUTTON_STYLES,
+    BUTTON_STYLES,
     NORMAL_HOVER,
     UNIT_TYPES,
     BUTTON_ONE_BACKGROUND,
@@ -39,6 +40,11 @@ import {
     CONTENT_POSITION,
     BUTTONS_CONNECTOR_ICON_SIZE,
     BUTTON_WIDTH_TYPE,
+    ICON_POSITION,
+    BUTTON_ONE_ICON_SIZE,
+    BUTTON_TWO_ICON_SIZE,
+    BUTTON_ONE_ICON_GAP,
+    BUTTON_TWO_ICON_GAP,
 } from "./constants/constants";
 import { BUTTONS_TYPOGRAPHY, BUTTONS_CONNECTOR_TYPOGRAPHY } from "./constants/typographyPrefixConstants";
 
@@ -79,13 +85,101 @@ function Inspector(props) {
         buttonsWidthType,
         buttonOneNewWindow,
         buttonTwoNewWindow,
+        showButtonOneIcon,
+        showButtonTwoIcon,
+        buttonOneStyle,
+        buttonTwoStyle,
+        buttonOneIconColor,
+        buttonOneIconHoverColor,
+        buttonTwoIconColor,
+        buttonTwoIconHoverColor,
     } = attributes;
+
+    const [iconColorType, setIconColorType] = useState("normal");
 
     const resRequiredProps = {
         setAttributes,
         resOption,
         attributes,
         objAttributes,
+    };
+
+    // rel toggles for one button's link. `key` is "One" or "Two".
+    const renderLinkRelControls = (key) => {
+        const nofollowAttr = `button${key}Nofollow`;
+        const sponsoredAttr = `button${key}Sponsored`;
+        return (
+            <>
+                <ToggleControl
+                    label={__("Add nofollow", "essential-blocks")}
+                    checked={attributes[nofollowAttr]}
+                    onChange={() => setAttributes({ [nofollowAttr]: !attributes[nofollowAttr] })}
+                />
+                <ToggleControl
+                    label={__("Add sponsored", "essential-blocks")}
+                    checked={attributes[sponsoredAttr]}
+                    onChange={() => setAttributes({ [sponsoredAttr]: !attributes[sponsoredAttr] })}
+                />
+            </>
+        );
+    };
+
+    // Icon controls for one button. `key` is "One" or "Two" and matches the attribute names.
+    const renderButtonIconControls = (key, sizeControl, gapControl) => {
+        const showAttr = `showButton${key}Icon`;
+        const iconAttr = `button${key}Icon`;
+        const positionAttr = `button${key}IconPosition`;
+
+        return (
+            <>
+                <ToggleControl
+                    label={__("Show Icon", "essential-blocks")}
+                    checked={attributes[showAttr]}
+                    onChange={() => setAttributes({ [showAttr]: !attributes[showAttr] })}
+                />
+                {attributes[showAttr] && (
+                    <>
+                        <EBIconPicker
+                            value={attributes[iconAttr]}
+                            onChange={(icon) => setAttributes({ [iconAttr]: icon })}
+                            title={__("Icon", "essential-blocks")}
+                        />
+                        <BaseControl label={__("Icon Position", "essential-blocks")}>
+                            <ButtonGroup>
+                                {ICON_POSITION.map((item) => (
+                                    <Button
+                                        key={item.value}
+                                        isPrimary={attributes[positionAttr] === item.value}
+                                        isSecondary={attributes[positionAttr] !== item.value}
+                                        onClick={() => setAttributes({ [positionAttr]: item.value })}
+                                    >
+                                        {item.label}
+                                    </Button>
+                                ))}
+                            </ButtonGroup>
+                        </BaseControl>
+                        <ResponsiveRangeController
+                            baseLabel={__("Icon Size", "essential-blocks")}
+                            controlName={sizeControl}
+                            resRequiredProps={resRequiredProps}
+                            units={UNIT_TYPES}
+                            min={0}
+                            max={100}
+                            step={1}
+                        />
+                        <ResponsiveRangeController
+                            baseLabel={__("Icon Gap", "essential-blocks")}
+                            controlName={gapControl}
+                            resRequiredProps={resRequiredProps}
+                            units={UNIT_TYPES}
+                            min={0}
+                            max={100}
+                            step={1}
+                        />
+                    </>
+                )}
+            </>
+        );
     };
 
     const changePreset = (selected) => {
@@ -249,6 +343,17 @@ function Inspector(props) {
                                             />
                                         )}
 
+                                        <TextControl
+                                            label={__("Button One ARIA Label", "essential-blocks")}
+                                            value={attributes.buttonOneAriaLabel}
+                                            onChange={(value) => setAttributes({ buttonOneAriaLabel: value })}
+                                            help={__("Optional. Describes the button for screen readers, for example \"Download the brochure\". Used only when the button has a link. Start it with the visible button text so voice-control users can say it. Leave empty to use the button text.", "essential-blocks")}
+                                        />
+
+                                        {buttonURLOne && renderLinkRelControls("One")}
+
+                                        {renderButtonIconControls("One", BUTTON_ONE_ICON_SIZE, BUTTON_ONE_ICON_GAP)}
+
                                         {/* <TextControl
 											label={__("Button Two Text", "essential-blocks")}
 											value={buttonTextTwo}
@@ -286,6 +391,17 @@ function Inspector(props) {
                                                 }
                                             />
                                         )}
+
+                                        <TextControl
+                                            label={__("Button Two ARIA Label", "essential-blocks")}
+                                            value={attributes.buttonTwoAriaLabel}
+                                            onChange={(value) => setAttributes({ buttonTwoAriaLabel: value })}
+                                            help={__("Optional. Describes the button for screen readers, for example \"Download the brochure\". Used only when the button has a link. Start it with the visible button text so voice-control users can say it. Leave empty to use the button text.", "essential-blocks")}
+                                        />
+
+                                        {buttonURLTwo && renderLinkRelControls("Two")}
+
+                                        {renderButtonIconControls("Two", BUTTON_TWO_ICON_SIZE, BUTTON_TWO_ICON_GAP)}
                                     </PanelBody>
                                     <PanelBody title={__("Buttons", "essential-blocks")} initialOpen={true}>
                                         <BaseControl label={__("Button Width Type", "essential-blocks")}>
@@ -428,6 +544,24 @@ function Inspector(props) {
                                             resRequiredProps={resRequiredProps}
                                         />
 
+                                        <SelectControl
+                                            label={__("Button One Style", "essential-blocks")}
+                                            value={buttonOneStyle}
+                                            options={BUTTON_STYLES}
+                                            onChange={(value) => setAttributes({ buttonOneStyle: value })}
+                                        />
+                                        <SelectControl
+                                            label={__("Button Two Style", "essential-blocks")}
+                                            value={buttonTwoStyle}
+                                            options={BUTTON_STYLES}
+                                            onChange={(value) => setAttributes({ buttonTwoStyle: value })}
+                                            help={
+                                                buttonOneStyle !== "fill" || buttonTwoStyle !== "fill"
+                                                    ? __("Outline and Text use the button's background colour for the border and text.", "essential-blocks")
+                                                    : undefined
+                                            }
+                                        />
+
                                         <BaseControl>
                                             <h3 className="eb-control-title">
                                                 {__("Button One Background", "essential-blocks")}
@@ -500,6 +634,65 @@ function Inspector(props) {
                                                         setAttributes({ hoverTextTwoColor })
                                                     }
                                                 />
+                                            </>
+                                        )}
+
+                                        {(showButtonOneIcon || showButtonTwoIcon) && (
+                                            <>
+                                                <BaseControl>
+                                                    <h3 className="eb-control-title">{__("Icon Color", "essential-blocks")}</h3>
+                                                </BaseControl>
+
+                                                <ButtonGroup className="eb-inspector-btn-group">
+                                                    {NORMAL_HOVER.map((item, index) => (
+                                                        <Button
+                                                            key={index}
+                                                            isPrimary={iconColorType === item.value}
+                                                            isSecondary={iconColorType !== item.value}
+                                                            onClick={() => setIconColorType(item.value)}
+                                                        >
+                                                            {item.label}
+                                                        </Button>
+                                                    ))}
+                                                </ButtonGroup>
+
+                                                {iconColorType === "normal" && (
+                                                    <>
+                                                        {showButtonOneIcon && (
+                                                            <ColorControl
+                                                                label={__("Button One Icon", "essential-blocks")}
+                                                                color={buttonOneIconColor}
+                                                                onChange={(buttonOneIconColor) => setAttributes({ buttonOneIconColor })}
+                                                            />
+                                                        )}
+                                                        {showButtonTwoIcon && (
+                                                            <ColorControl
+                                                                label={__("Button Two Icon", "essential-blocks")}
+                                                                color={buttonTwoIconColor}
+                                                                onChange={(buttonTwoIconColor) => setAttributes({ buttonTwoIconColor })}
+                                                            />
+                                                        )}
+                                                    </>
+                                                )}
+
+                                                {iconColorType === "hover" && (
+                                                    <>
+                                                        {showButtonOneIcon && (
+                                                            <ColorControl
+                                                                label={__("Button One Icon Hover", "essential-blocks")}
+                                                                color={buttonOneIconHoverColor}
+                                                                onChange={(buttonOneIconHoverColor) => setAttributes({ buttonOneIconHoverColor })}
+                                                            />
+                                                        )}
+                                                        {showButtonTwoIcon && (
+                                                            <ColorControl
+                                                                label={__("Button Two Icon Hover", "essential-blocks")}
+                                                                color={buttonTwoIconHoverColor}
+                                                                onChange={(buttonTwoIconHoverColor) => setAttributes({ buttonTwoIconHoverColor })}
+                                                            />
+                                                        )}
+                                                    </>
+                                                )}
                                             </>
                                         )}
 

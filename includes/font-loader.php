@@ -34,7 +34,7 @@ if ( ! class_exists( 'Button_Group_Font_Loader' ) ) {
         /**
          * Style handle for the combined Google Fonts request.
          */
-        const HANDLE = 'eb-block-fonts';
+        const HANDLE = 'button-group-google-fonts';
 
         /**
          * Collected fonts for this request, keyed by family name.
