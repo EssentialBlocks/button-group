@@ -9,6 +9,10 @@ import {
     BUTTONS_GAP,
     BUTTONS_CONNECTOR_SIZE,
     BUTTONS_CONNECTOR_ICON_SIZE,
+    BUTTON_ONE_ICON_SIZE,
+    BUTTON_TWO_ICON_SIZE,
+    BUTTON_ONE_ICON_GAP,
+    BUTTON_TWO_ICON_GAP,
 } from "./constants/constants";
 import {
     BUTTONS_TYPOGRAPHY,
@@ -49,6 +53,14 @@ export default function Style(props) {
         buttonTextAlign,
         classHook,
         buttonsWidthType,
+        showButtonOneIcon,
+        showButtonTwoIcon,
+        buttonOneStyle = "fill",
+        buttonTwoStyle = "fill",
+        buttonOneIconColor,
+        buttonOneIconHoverColor,
+        buttonTwoIconColor,
+        buttonTwoIconHoverColor,
     } = attributes;
 
     //
@@ -182,6 +194,143 @@ export default function Style(props) {
         property: "font-size",
         attributes,
     });
+
+    // button style (Outline / Text) ⬇
+    // Outline and Text reuse the button's background colour as the accent colour
+    // for the border and text. Nothing is emitted for "fill", so existing blocks
+    // keep exactly the same CSS.
+    const styleColors = (bgControl, textColor, hoverTextColor) => {
+        const accent = attributes[`${bgControl}backgroundColor`] || textColor;
+        const hoverAccent = attributes[`hov_${bgControl}backgroundColor`] || accent;
+        return { accent, hoverAccent, textColor, hoverTextColor };
+    };
+    const btnOneColors = styleColors(BUTTON_ONE_BACKGROUND, textOneColor, hoverTextOneColor);
+    const btnTwoColors = styleColors(BUTTON_TWO_BACKGROUND, textTwoColor, hoverTextTwoColor);
+
+    // The colour the button text actually ends up with, used as the icon fallback.
+    const effectiveText = (style, c) => (style === "fill" ? c.textColor : c.accent);
+    const effectiveHoverText = (style, c) => {
+        if (style === "outline") {
+            return c.hoverTextColor || c.textColor;
+        }
+        if (style === "text") {
+            return c.hoverTextColor || c.hoverAccent;
+        }
+        return c.hoverTextColor;
+    };
+
+    const buttonStyleCss = (key, style, c) => {
+        if (style !== "outline" && style !== "text") {
+            return "";
+        }
+        const sel = `.eb-button-group-wrapper.${blockId} .eb-button-parent.eb-button-${key}`;
+        const common = `
+		${sel},
+		${sel}:focus {
+			background: transparent;
+			background-image: none;
+		}
+		${sel} .eb-button-${key}-text {
+			color: ${c.accent};
+		}
+		${sel}:hover .eb-button-${key}-text {
+			color: ${effectiveHoverText(style, c)};
+		}
+	`;
+        if (style === "outline") {
+            return `${common}
+		${sel} {
+			border-style: solid;
+			border-width: 2px;
+			border-color: ${c.accent};
+		}
+		${sel}:hover {
+			background: ${c.hoverAccent};
+			border-color: ${c.hoverAccent};
+		}
+	`;
+        }
+        return `${common}
+		${sel},
+		${sel}:hover,
+		${sel}:focus {
+			border-color: transparent;
+			box-shadow: none;
+		}
+		${sel}:hover {
+			background: transparent;
+		}
+	`;
+    };
+    const buttonStylesCss = `
+		${buttonStyleCss("one", buttonOneStyle, btnOneColors)}
+		${buttonStyleCss("two", buttonTwoStyle, btnTwoColors)}
+	`;
+
+    // per-button icon size and gap ⬇
+    const iconRange = (controlName, property) => {
+        const {
+            rangeStylesDesktop: desktop,
+            rangeStylesTab: tab,
+            rangeStylesMobile: mobile,
+        } = generateResponsiveRangeStyles({ controlName, property, attributes });
+        return { desktop, tab, mobile };
+    };
+    const btnOneIconSize = iconRange(BUTTON_ONE_ICON_SIZE, "font-size");
+    const btnTwoIconSize = iconRange(BUTTON_TWO_ICON_SIZE, "font-size");
+    const btnOneIconGap = iconRange(BUTTON_ONE_ICON_GAP, "gap");
+    const btnTwoIconGap = iconRange(BUTTON_TWO_ICON_GAP, "gap");
+
+    const iconJustify =
+        buttonTextAlign === "left"
+            ? "flex-start"
+            : buttonTextAlign === "right"
+                ? "flex-end"
+                : "center";
+
+    // Only emitted when the icon is on, so the CSS of existing blocks is unchanged.
+    const buttonIconStyles = (key, show, size, gap, color, hoverColor, device) => {
+        if (!show) {
+            return "";
+        }
+        const sel = `.eb-button-group-wrapper.${blockId} .eb-button-parent.eb-button-${key}.eb-button-has-icon`;
+        if (device !== "desktop") {
+            return `
+		${sel} { ${gap[device]} }
+		${sel} .eb-button-${key}-icon { ${size[device]} }
+	`;
+        }
+        return `
+		${sel} {
+			display: flex;
+			align-items: center;
+			justify-content: ${iconJustify};
+			${gap.desktop}
+		}
+		${sel} .eb-button-${key}-icon {
+			display: inline-flex;
+			align-items: center;
+			line-height: 1;
+			flex-shrink: 0;
+			${size.desktop}
+			${color ? `color: ${color};` : ""}
+		}
+		${sel} .eb-button-${key}-icon .dashicons,
+		${sel} .eb-button-${key}-icon svg,
+		${sel} .eb-button-${key}-icon img {
+			font-size: inherit;
+			width: 1em;
+			height: 1em;
+		}
+		${sel}:hover .eb-button-${key}-icon {
+			${hoverColor ? `color: ${hoverColor};` : ""}
+		}
+	`;
+    };
+    const buttonIconsCss = (device) => `
+		${buttonIconStyles("one", showButtonOneIcon, btnOneIconSize, btnOneIconGap, buttonOneIconColor || effectiveText(buttonOneStyle, btnOneColors), buttonOneIconHoverColor || effectiveHoverText(buttonOneStyle, btnOneColors), device)}
+		${buttonIconStyles("two", showButtonTwoIcon, btnTwoIconSize, btnTwoIconGap, buttonTwoIconColor || effectiveText(buttonTwoStyle, btnTwoColors), buttonTwoIconHoverColor || effectiveHoverText(buttonTwoStyle, btnTwoColors), device)}
+	`;
 
     // button background styles
     const {
@@ -406,6 +555,8 @@ export default function Style(props) {
 			${buttonOneStyleDesktop}
 			${buttonTwoStyleDesktop}
 			${connectorStylesDesktop}
+			${buttonStylesCss}
+			${buttonIconsCss("desktop")}
 		`);
 
     // all css styles for Tab in strings ⬇
@@ -415,6 +566,7 @@ export default function Style(props) {
 			${buttonOneStyleTab}
 			${buttonTwoStyleTab}
 			${connectorStylesTab}
+			${buttonIconsCss("tab")}
 		`);
 
     // all css styles for Mobile in strings ⬇
@@ -424,6 +576,7 @@ export default function Style(props) {
 			${buttonOneStyleMobile}
 			${buttonTwoStyleMobile}
 			${connectorStylesMobile}
+			${buttonIconsCss("mobile")}
 		`);
 
     return (

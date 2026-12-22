@@ -3,7 +3,7 @@
 /**
  * Plugin Name:     Button Group
  * Description:     Create Two Buttons To Be Stacked Together
- * Version:         1.3.3
+ * Version:         1.3.4
  * Author:          WPDeveloper
  * Author URI:      https://wpdeveloper.net
  * License:         GPL-3.0-or-later
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 
 if ( ! defined( 'BUTTONGROUP_BLOCK_VERSION' ) ) {
-    define( 'BUTTONGROUP_BLOCK_VERSION', '1.3.3' );
+    define( 'BUTTONGROUP_BLOCK_VERSION', '1.3.4' );
 }
 if ( ! defined( 'BUTTONGROUP_BLOCK_ADMIN_URL' ) ) {
     define( 'BUTTONGROUP_BLOCK_ADMIN_URL', plugin_dir_url( __FILE__ ) );
@@ -100,9 +100,19 @@ function create_block_button_group_block_init() {
         BUTTONGROUP_BLOCK_VERSION
     );
 
+    /**
+     * Font Awesome 5 under this plugin's own handle.
+     *
+     * It was registered as `fontawesome-frontend-css`, a handle shared with the other
+     * Essential Blocks standalone plugins. `WP_Dependencies::add()` keeps the first
+     * registration, and `button-group` sorts early in `active_plugins`, so this FA5 build
+     * took the handle for the whole site: siblings that ship Font Awesome 6 (Social Share's
+     * default `fa-x-twitter`, Pricing Table's FA6 picker icons) lost every FA6-only glyph.
+     * This block's saved icons are FA5 classes, so it keeps FA5 -- privately.
+     */
     $fontawesome_css = BUTTONGROUP_BLOCK_ADMIN_URL . 'lib/resources/css/font-awesome5.css';
     wp_register_style(
-        'fontawesome-frontend-css',
+        'button-group-fontawesome',
         $fontawesome_css,
         [],
         BUTTONGROUP_BLOCK_VERSION
@@ -130,10 +140,13 @@ function create_block_button_group_block_init() {
         'create-block-buttongroup-block-editor-style',
         $style_css,
         [
-            'fontawesome-frontend-css',
+            'button-group-fontawesome',
             'fontpicker-default-theme',
             'fontpicker-material-theme',
-            'essential-blocks-animation'
+            'essential-blocks-animation',
+            // The editor canvas is an iframe that only gets the block's own styles
+            // and their dependencies, so Dashicons must be pulled in from here.
+            'dashicons'
         ],
         BUTTONGROUP_BLOCK_VERSION
     );
@@ -141,7 +154,7 @@ function create_block_button_group_block_init() {
     wp_register_style(
         'create-block-buttongroup-block-frontend-style',
         $style_css,
-        ['fontawesome-frontend-css', 'essential-blocks-animation'],
+        ['button-group-fontawesome', 'essential-blocks-animation'],
         BUTTONGROUP_BLOCK_VERSION
     );
 
@@ -155,17 +168,71 @@ function create_block_button_group_block_init() {
                     if ( ! is_admin() ) {
                         wp_enqueue_style( 'create-block-buttongroup-block-frontend-style' );
                         wp_enqueue_script( 'essential-blocks-eb-animation' );
+                        // Dashicons only load on the front end for the admin bar, so
+                        // enqueue them when this block actually uses one.
+                        if ( button_group_uses_dashicons( $attributes ) ) {
+                            wp_enqueue_style( 'dashicons' );
+                        }
                         // Google fonts are derived from this block's own typography
                         // attributes, so published posts work without a re-save.
                         Button_Group_Font_Loader::enqueue_for_attributes( $attributes );
                     }
-                    return $content;
+                    return button_group_strip_empty_links( $content );
                 }
             ]
         );
     }
 }
 add_action( 'init', 'create_block_button_group_block_init' );
+
+/**
+ * Remove the empty link left in content saved by 1.3.3 and earlier.
+ *
+ * Those versions saved a button with no link (or "#") as
+ * `<a class="eb-button-parent ..." href="" rel="noopener">`, which reloads the
+ * page on click. The editor migrates this when the post is next saved; this
+ * gives posts that are never re-saved the same markup on the front end.
+ *
+ * @param string $content Saved block HTML.
+ * @return string
+ */
+function button_group_strip_empty_links( $content ) {
+    if ( ! is_string( $content ) || false === strpos( $content, 'href=""' ) ) {
+        return $content;
+    }
+    $result = preg_replace(
+        '/(<a\s+class="eb-button-parent[^"]*")\s+href=""(?:\s+target="_blank")?(?:\s+rel="[^"]*")?/',
+        '$1',
+        $content
+    );
+    return null === $result ? $content : $result;
+}
+
+/**
+ * Whether a Button Group block shows any Dashicon (button icons or connector icon).
+ *
+ * @param array $attributes Block attributes.
+ * @return bool
+ */
+function button_group_uses_dashicons( $attributes ) {
+    $icons = [];
+    if ( ! empty( $attributes['showButtonOneIcon'] ) ) {
+        $icons[] = isset( $attributes['buttonOneIcon'] ) ? $attributes['buttonOneIcon'] : '';
+    }
+    if ( ! empty( $attributes['showButtonTwoIcon'] ) ) {
+        $icons[] = isset( $attributes['buttonTwoIcon'] ) ? $attributes['buttonTwoIcon'] : '';
+    }
+    $show_connector = ! isset( $attributes['showConnector'] ) || $attributes['showConnector'];
+    if ( $show_connector && isset( $attributes['connectorType'] ) && 'icon' === $attributes['connectorType'] ) {
+        $icons[] = isset( $attributes['innerButtonIcon'] ) ? $attributes['innerButtonIcon'] : '';
+    }
+    foreach ( $icons as $icon ) {
+        if ( is_string( $icon ) && false !== strpos( $icon, 'dashicons' ) ) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /**
  * Block icons are filled #6C3BFF, which almost disappears on the highlighted row of
